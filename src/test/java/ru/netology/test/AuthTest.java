@@ -70,7 +70,7 @@ public class AuthTest {
                 user.getStatus()
         ));
 
-        $("[data-test-id=login] input").setValue("wronglogin");
+        $("[data-test-id=login] input").setValue(DataGenerator.getInvalidLogin());
         $("[data-test-id=password] input").setValue(user.getPassword());
         $("[data-test-id=action-login]").click();
 
@@ -91,7 +91,7 @@ public class AuthTest {
         ));
 
         $("[data-test-id=login] input").setValue(user.getLogin());
-        $("[data-test-id=password] input").setValue("wrongpassword");
+        $("[data-test-id=password] input").setValue(DataGenerator.getInvalidPassword());
         $("[data-test-id=action-login]").click();
 
         $("[data-test-id=error-notification]")
