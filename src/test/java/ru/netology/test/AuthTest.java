@@ -1,65 +1,101 @@
 package ru.netology.test;
 
+import com.codeborne.selenide.Configuration;
 import org.junit.jupiter.api.*;
 import ru.netology.api.ApiClient;
 import ru.netology.data.DataGenerator;
 import ru.netology.data.RegistrationDto;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static com.codeborne.selenide.Selenide.*;
+import static com.codeborne.selenide.Condition.*;
 
 public class AuthTest {
 
     @BeforeAll
     static void setUpAll() {
-        System.out.println("==========================================");
-        System.out.println("Убедитесь, что SUT запущен с флагом:");
-        System.out.println("java -jar ./artifacts/app-card-delivery.jar -P:profile=test");
-        System.out.println("==========================================");
+        Configuration.baseUrl = "http://localhost:9999";
+    }
+
+    @BeforeEach
+    void openPage() {
+        open("/");
     }
 
     @Test
-    @DisplayName("Должен создавать активного пользователя")
-    void shouldCreateActiveUser() {
+    @DisplayName("Успешный вход активного пользователя")
+    void shouldLoginActiveUser() {
         DataGenerator.AuthInfo user = DataGenerator.generateActiveUser();
-        RegistrationDto userDto = new RegistrationDto(
+
+        ApiClient.createUser(new RegistrationDto(
                 user.getLogin(),
                 user.getPassword(),
                 user.getStatus()
-        );
+        ));
 
-        assertDoesNotThrow(() -> ApiClient.createUser(userDto),
-                "Создание активного пользователя должно проходить без исключений");
+        $("[data-test-id=login] input").setValue(user.getLogin());
+        $("[data-test-id=password] input").setValue(user.getPassword());
+        $("[data-test-id=action-login]").click();
+
+        $("h2").shouldHave(text("Личный кабинет"));
     }
 
     @Test
-    @DisplayName("Должен создавать заблокированного пользователя")
-    void shouldCreateBlockedUser() {
+    @DisplayName("Ошибка входа заблокированного пользователя")
+    void shouldNotLoginBlockedUser() {
         DataGenerator.AuthInfo user = DataGenerator.generateBlockedUser();
-        RegistrationDto userDto = new RegistrationDto(
+
+        ApiClient.createUser(new RegistrationDto(
                 user.getLogin(),
                 user.getPassword(),
                 user.getStatus()
-        );
+        ));
 
-        assertDoesNotThrow(() -> ApiClient.createUser(userDto),
-                "Создание заблокированного пользователя должно проходить без исключений");
+        $("[data-test-id=login] input").setValue(user.getLogin());
+        $("[data-test-id=password] input").setValue(user.getPassword());
+        $("[data-test-id=action-login]").click();
+
+        $("[data-test-id=error-notification]")
+                .shouldBe(visible)
+                .shouldHave(text("Пользователь заблокирован"));
     }
 
     @Test
-    @DisplayName("Должен перезаписывать существующего пользователя")
-    void shouldOverwriteExistingUser() {
+    @DisplayName("Ошибка при неверном логине")
+    void shouldNotLoginWithInvalidLogin() {
         DataGenerator.AuthInfo user = DataGenerator.generateActiveUser();
-        RegistrationDto userDto = new RegistrationDto(
+
+        ApiClient.createUser(new RegistrationDto(
                 user.getLogin(),
                 user.getPassword(),
                 user.getStatus()
-        );
+        ));
 
-        // Создаём первый раз
-        ApiClient.createUser(userDto);
+        $("[data-test-id=login] input").setValue("wronglogin");
+        $("[data-test-id=password] input").setValue(user.getPassword());
+        $("[data-test-id=action-login]").click();
 
-        // Создаём повторно (должно перезаписать)
-        assertDoesNotThrow(() -> ApiClient.createUser(userDto),
-                "Перезапись пользователя должна проходить без исключений");
+        $("[data-test-id=error-notification]")
+                .shouldBe(visible)
+                .shouldHave(text("Неверно указан логин или пароль"));
+    }
+
+    @Test
+    @DisplayName("Ошибка при неверном пароле")
+    void shouldNotLoginWithInvalidPassword() {
+        DataGenerator.AuthInfo user = DataGenerator.generateActiveUser();
+
+        ApiClient.createUser(new RegistrationDto(
+                user.getLogin(),
+                user.getPassword(),
+                user.getStatus()
+        ));
+
+        $("[data-test-id=login] input").setValue(user.getLogin());
+        $("[data-test-id=password] input").setValue("wrongpassword");
+        $("[data-test-id=action-login]").click();
+
+        $("[data-test-id=error-notification]")
+                .shouldBe(visible)
+                .shouldHave(text("Неверно указан логин или пароль"));
     }
 }

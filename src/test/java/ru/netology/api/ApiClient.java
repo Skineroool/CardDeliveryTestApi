@@ -9,11 +9,12 @@ import ru.netology.data.RegistrationDto;
 import static io.restassured.RestAssured.given;
 
 public class ApiClient {
+
     private static final RequestSpecification REQUEST_SPEC = new RequestSpecBuilder()
             .setBaseUri("http://localhost")
             .setPort(9999)
-            .setAccept(ContentType.JSON)
             .setContentType(ContentType.JSON)
+            .setAccept(ContentType.JSON)
             .log(LogDetail.ALL)
             .build();
 
@@ -25,9 +26,5 @@ public class ApiClient {
                 .post("/api/system/users")
                 .then()
                 .statusCode(200);
-    }
-
-    public static void createUser(String login, String password, String status) {
-        createUser(new RegistrationDto(login, password, status));
     }
 }
